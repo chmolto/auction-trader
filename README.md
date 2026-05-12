@@ -7,55 +7,55 @@
 <p align="center">
   <img src="Media/mascot.png" alt="AuctionTrader mascot" width="320">
   <br>
-  <em>El trader oficial de AuctionTrader.</em>
+  <em>The official AuctionTrader trader.</em>
 </p>
 
-Detector de **oportunidades de arbitraje** en la Casa de Subastas (Auction House) de World of Warcraft 3.3.5a (WotLK). Es una extensión sobre [Auctionator](https://www.curseforge.com/wow/addons/auctionator-classic-wrath): reutiliza su base de datos histórica de precios y, cada vez que Auctionator termina un escaneo, AuctionTrader compara los listings actuales contra la **mediana histórica** del mismo ítem y te avisa de los listings que están claramente por debajo del precio normal del mercado.
+An **arbitrage opportunity detector** for the Auction House in World of Warcraft 3.3.5a (WotLK). It is an extension on top of [Auctionator](https://www.curseforge.com/wow/addons/auctionator-classic-wrath): it reuses Auctionator's historical price database and, every time Auctionator finishes a scan, AuctionTrader compares the current listings against the **historical median** of each item and alerts you to listings that are clearly below the normal market price.
 
-> **Versión:** 0.1.0 · **Interface:** 30300 (WotLK 3.3.5a) · **Dependencia obligatoria:** Auctionator
+> **Version:** 0.1.0 · **Interface:** 30300 (WotLK 3.3.5a) · **Required dependency:** Auctionator
 
 ---
 
-## Tabla de contenidos
+## Table of contents
 
-1. [¿Qué hace exactamente?](#qué-hace-exactamente)
-2. [Instalación](#instalación)
-3. [Uso rápido](#uso-rápido)
-4. [Comandos slash](#comandos-slash)
-5. [Configuración](#configuración)
-6. [Cómo funciona por dentro](#cómo-funciona-por-dentro)
-7. [Categorías y items rastreados](#categorías-y-items-rastreados)
-8. [Lectura del panel y el tooltip](#lectura-del-panel-y-el-tooltip)
-9. [Estructura del proyecto](#estructura-del-proyecto)
-10. [Resolución de problemas](#resolución-de-problemas)
-11. [Limitaciones conocidas](#limitaciones-conocidas)
+1. [What it actually does](#what-it-actually-does)
+2. [Installation](#installation)
+3. [Quick start](#quick-start)
+4. [Slash commands](#slash-commands)
+5. [Configuration](#configuration)
+6. [How it works under the hood](#how-it-works-under-the-hood)
+7. [Tracked categories and items](#tracked-categories-and-items)
+8. [Reading the panel and the tooltip](#reading-the-panel-and-the-tooltip)
+9. [Project structure](#project-structure)
+10. [Troubleshooting](#troubleshooting)
+11. [Known limitations](#known-limitations)
 12. [Roadmap](#roadmap)
 
 ---
 
-## ¿Qué hace exactamente?
+## What it actually does
 
-Cuando estás en la Casa de Subastas:
+When you are at the Auction House:
 
-- **Escucha** los escaneos de Auctionator (full scan, partial scan, shopping list y dbinited).
-- **Calcula** el precio "normal" de cada item rastreado usando la **mediana** de los precios diarios de los últimos N días guardados por Auctionator (por defecto 14).
-- **Filtra** los listings cuyo precio por unidad está al menos un X% por debajo de esa mediana (por defecto 25%) y cuyo ahorro absoluto supera un mínimo configurable (por defecto 25s).
-- **Muestra** las oportunidades en un panel ordenado por descuento, anclado a la derecha del frame de la AH.
-- **Notifica** por chat y por sonido **una sola vez por oportunidad** (anti-spam con TTL de 1h).
-- Cada fila tiene un botón **Buscar** que lanza la búsqueda del item directamente en Auctionator (con fallback a la búsqueda nativa de Blizzard si Auctionator no respondiera).
+- **Listens** to Auctionator scans (full scan, partial scan, shopping list and dbinited).
+- **Computes** the "normal" price of each tracked item using the **median** of the daily prices saved by Auctionator over the last N days (default 14).
+- **Filters** listings whose per-unit price is at least X% below that median (default 25%) and whose absolute savings exceed a configurable minimum (default 25s).
+- **Displays** the opportunities in a panel sorted by discount, anchored to the right of the AH frame.
+- **Notifies** by chat and sound **only once per opportunity** (anti-spam with a 1h TTL).
+- Each row has a **Search** button that triggers the item lookup directly inside Auctionator (with a fallback to Blizzard's native search if Auctionator does not respond).
 
-El addon **no compra nada automáticamente**. Es puramente informativo: te avisa, tú decides.
+The addon **does not buy anything automatically**. It is purely informational: it warns you, you decide.
 
 ---
 
-## Instalación
+## Installation
 
-1. Asegúrate de tener **Auctionator** instalado y funcionando (sin él, AuctionTrader no arranca).
-2. Copia la carpeta `AuctionTrader/` a:
+1. Make sure **Auctionator** is installed and working (without it, AuctionTrader will not run).
+2. Copy the `AuctionTrader/` folder into:
    ```
    <WoW>\Interface\AddOns\AuctionTrader\
    ```
-   Estructura esperada dentro de `AddOns\AuctionTrader\`:
+   Expected structure inside `AddOns\AuctionTrader\`:
    ```
    AuctionTrader.toc
    AuctionTrader.lua
@@ -66,243 +66,243 @@ El addon **no compra nada automáticamente**. Es puramente informativo: te avisa
    UI\MainPanel.lua
    UI\Settings.lua
    ```
-3. Inicia WoW. Al loguear deberías ver en el chat:
+3. Launch WoW. After logging in you should see in the chat:
    ```
-   [AuctionTrader] v0.1.0 cargado. /at para configurar.
+   [AuctionTrader] v0.1.0 loaded. /at to configure.
    ```
-   Si en su lugar ves un mensaje rojo diciendo que **Auctionator no se detectó**, revisa que Auctionator esté habilitado en la pantalla de selección de personajes (AddOns → marcado).
+   If you instead see a red message saying **Auctionator was not detected**, check that Auctionator is enabled on the character selection screen (AddOns → checked).
 
 ---
 
-## Uso rápido
+## Quick start
 
-1. Abre la Casa de Subastas. El panel de oportunidades aparecerá vacío.
-2. Lanza un **escaneo de Auctionator** (por ejemplo "Scan All" o cualquier shopping list que ya tengas configurada). AuctionTrader se engancha automáticamente al final del escaneo.
-3. A medida que Auctionator vaya completando el escaneo, las oportunidades aparecerán en el panel ordenadas por mayor descuento. Si hay alguna nueva (no vista antes), oirás un sonido y verás un mensaje en el chat tipo:
+1. Open the Auction House. The opportunity panel will be empty.
+2. Run an **Auctionator scan** (for example "Scan All" or any shopping list you already have). AuctionTrader hooks in automatically when the scan ends.
+3. As Auctionator finishes its scan, opportunities will appear in the panel sorted by largest discount. If any are new (not seen before), you will hear a sound and see a chat message like:
    ```
-   [AuctionTrader] 3 oportunidad(es): [Frostweave Cloth] (-38%, 12g 4s), [Saronite Ore] (-29%, 8g 0s), [Eternal Fire] (-26%, 4g 50s)
+   [AuctionTrader] 3 opportunity(ies): [Frostweave Cloth] (-38%, 12g 4s), [Saronite Ore] (-29%, 8g 0s), [Eternal Fire] (-26%, 4g 50s)
    ```
-4. Haz clic en **Buscar** de cualquier fila para que Auctionator filtre la AH a ese ítem.
+4. Click **Search** on any row to make Auctionator filter the AH down to that item.
 
-> ⚠️ Si acabas de instalar el addon y no tienes histórico de Auctionator, las oportunidades **no aparecerán** hasta que Auctionator acumule al menos 5 días distintos de datos para el ítem (parámetro configurable). Es normal — el addon necesita una mediana fiable antes de alertar.
+> ⚠️ If you just installed the addon and have no Auctionator history yet, opportunities **will not appear** until Auctionator has accumulated at least 5 different days of data for the item (configurable). This is normal — the addon needs a reliable median before alerting.
 
 ---
 
-## Comandos slash
+## Slash commands
 
-| Comando | Acción |
+| Command | Action |
 |---|---|
-| `/at` o `/auctiontrader` | Abre/cierra el panel de configuración |
-| `/at rescan` | Re-evalúa la BD de Auctionator **sin** pedir un nuevo escaneo en el servidor. Limpia el caché de "vistas" para que las oportunidades reales vuelvan a sonar |
-| `/at debug` | Imprime diagnóstico en el chat: realm/faction key, total de ítems en la BD, cuántos están rastreados, cuántos tienen mediana válida, cuántos son candidatos, y muestras de hasta 5 items con sus precios para que veas si los umbrales están bien |
+| `/at` or `/auctiontrader` | Open/close the configuration panel |
+| `/at rescan` | Re-evaluate Auctionator's DB **without** asking the server for a new scan. Clears the "seen" cache so real opportunities sound/notify again |
+| `/at debug` | Print diagnostics to chat: realm/faction key, total items in DB, how many are tracked, how many have a valid median, how many are candidates, plus up to 5 sample items with their prices so you can see whether thresholds are sensible |
 
-`/at debug` es tu mejor amigo cuando algo no funciona como esperas. Te dirá si el problema es:
+`/at debug` is your best friend when something is not working as expected. It will tell you whether the problem is:
 
-- **AUCTIONATOR_PRICE_DATABASE = nil** → Auctionator no ha guardado nada todavía.
-- **Sin entrada de realm en la BD** → la key `realm_faction` que usa AuctionTrader no coincide con lo que tiene Auctionator (te lista las keys disponibles).
-- **0 con market válido** → la ventana histórica es demasiado corta o `minHistorySamples` muy alto.
-- **0 candidatos** → simplemente no hay listings infraprecio hoy, o tu umbral es demasiado estricto.
+- **AUCTIONATOR_PRICE_DATABASE = nil** → Auctionator has not saved anything yet.
+- **No realm entry in the DB** → the `realm_faction` key AuctionTrader uses doesn't match what Auctionator has (it lists the available keys).
+- **0 with valid market** → your historical window is too short or `minHistorySamples` is too high.
+- **0 candidates** → simply nothing is being underpriced today, or your threshold is too strict.
 
 ---
 
-## Configuración
+## Configuration
 
-Abre el panel con `/at`. Todos los valores se guardan en `AuctionTraderDB` (SavedVariables).
+Open the panel with `/at`. All values are stored in `AuctionTraderDB` (SavedVariables).
 
-| Opción | Default | Rango | Qué hace |
+| Option | Default | Range | What it does |
 |---|---|---|---|
-| **Umbral % bajo mercado** (`thresholdPct`) | 25 | 5–80, paso 5 | Descuento mínimo respecto a la mediana para que un listing cuente como oportunidad. Con 25, un listing debe estar a ≤75% del precio mediano. |
-| **Ahorro mínimo** (`minAbsoluteSavingCu`) | 25 silver | 0–1000 s, paso 25 | Ahorro absoluto mínimo de toda la oportunidad (ppu × stack en escaneos detallados; ppu × 5 conservador en fullscan sin info de stack). Evita alertar por descuentos enormes sobre items que valen 2 cobres. |
-| **Ventana histórica (días)** (`historyWindowDays`) | 14 | 3–30 | Número de días hacia atrás que se consideran para construir la mediana. Más largo = más estable, pero menos reactivo a cambios reales de mercado. |
-| **Mín. días con datos** (`minHistorySamples`) | 5 | 1–20 | Si Auctionator no tiene al menos N días distintos con precio para un item dentro de la ventana, se ignora (no hay mediana fiable). |
-| **Categorías activas** | todas ON | – | Activa/desactiva por categoría (minería, herboristería, tejido, cuero, encantamiento, cocina, gemas). |
-| **Sonido** (`notify.sound`) | ON | – | Reproduce un sonido al detectar oportunidades nuevas. |
-| **Mensaje de chat** (`notify.chat`) | ON | – | Imprime las nuevas oportunidades en el chat. |
+| **Threshold % below market** (`thresholdPct`) | 25 | 5–80, step 5 | Minimum discount versus the median for a listing to count as an opportunity. With 25, a listing must be ≤75% of the median. |
+| **Minimum savings** (`minAbsoluteSavingCu`) | 25 silver | 0–1000 s, step 25 | Minimum absolute savings of the whole opportunity (ppu × stack in detailed scans; ppu × 5 conservative in fullscan with no stack info). Prevents alerts about huge discounts on items worth 2 copper. |
+| **Historical window (days)** (`historyWindowDays`) | 14 | 3–30 | Days back used to build the median. Longer = more stable, but less reactive to real market shifts. |
+| **Min. days with data** (`minHistorySamples`) | 5 | 1–20 | If Auctionator does not have at least N distinct days with price for an item inside the window, it is ignored (no reliable median). |
+| **Active categories** | all ON | – | Toggle per category (mining, herbalism, cloth, leather, enchanting, cooking, gems). |
+| **Sound** (`notify.sound`) | ON | – | Play a sound when new opportunities are detected. |
+| **Chat message** (`notify.chat`) | ON | – | Print new opportunities to chat. |
 
-El sonido por defecto es `Sound\Doodad\BellTollHorde.wav`. Si quieres cambiarlo, edita manualmente `AuctionTraderDB.notify.soundFile` (no hay UI para ello todavía).
-
----
-
-## Cómo funciona por dentro
-
-### Hook con Auctionator
-
-En `PLAYER_LOGIN`, el addon llama a `Atr_RegisterFor_DBupdated`. Auctionator invoca este callback cada vez que termina un escaneo, pasando `(num, kind, binfo)` donde `kind` es `partialscan`, `fullscan`, `dbinited` o similar.
-
-Si `Atr_RegisterFor_DBupdated` no existe, el addon imprime el aviso en rojo y no hace nada más — Auctionator no está cargado o tiene una versión incompatible.
-
-### Cálculo del precio "normal" (mediana móvil)
-
-Auctionator guarda por realm/facción/item, para cada día desde el 15-nov-2010, dos puntos:
-
-- `L<dia>`: el precio bajo del día
-- `H<dia>`: el precio alto del día
-
-`OpportunityEngine:ComputeRollingMarket(itemName)` hace:
-
-1. Calcula el "día actual" Auctionator (`floor((time() - epoch) / 86400)`).
-2. Recorre `today - windowDays` hasta `today` y coge `L<d>` (preferido) o `H<d>` como fallback.
-3. Si hay al menos `minHistorySamples` puntos, devuelve la **mediana** (no la media). La mediana es robusta a outliers — un día con un listing inflado destroza la media aritmética, pero apenas mueve la mediana.
-
-Esto significa que el precio de referencia que usa AuctionTrader es el precio **al que la gente realmente compra**, no el precio que algunos vendedores aspiran a cobrar.
-
-### Detección de oportunidades
-
-Dos rutas según el tipo de escaneo (`OpportunityEngine:OnAuctionatorScan`):
-
-**Vía 1 — `gAllScans` (escaneos individuales / shopping list)**
-- Auctionator deja en `gAllScans` los listings detallados (`sortedData`) con `stackSize`, `itemPrice`, `buyoutPrice`.
-- Para cada item rastreado: calcula la mediana, y por cada listing comprueba si `ppu ≤ mediana × (1 - thresholdPct)`. Si el ahorro total `(mediana - ppu) × stack` supera `minAbsoluteSavingCu`, emite oportunidad con `source = "scan"`.
-
-**Vía 2 — fullscan/dbinited (sin `sortedData`)**
-- Cuando se hace un Scan All, `gAllScans` queda vacío. Se itera el DB de Auctionator del realm directamente.
-- Para cada item: solo hay `mr` (current lowest price), sin info de stack.
-- Se aplica el mismo umbral porcentual y, como el stack es desconocido, se usa un **multiplicador conservador de 5 unidades** para decidir si el ahorro merece alertar. `source = "db"`, `stackSize = 0` (lo verás como `?` en el panel; pulsa Buscar para ir a buscarlo en Auctionator y ver el stack real).
-
-Resultados ordenados por `discountPct` descendente y enviados al panel + `Notifications:Emit`.
-
-### Anti-spam de notificaciones (`Notifications.lua`)
-
-Cada oportunidad tiene un `hash`:
-- Modo scan: `itemID:stack:buyout` (un listing concreto, identificado por su precio total).
-- Modo DB: `itemID:db:mr` (precio mínimo actual del item).
-
-`AuctionTraderDB.seenOpportunities[hash] = timestamp`. Si ya está dentro del TTL de 1h, no vuelve a sonar/imprimir. Pasada la hora, se olvida. `/at rescan` limpia esta tabla manualmente para forzar que vuelvan a sonar.
-
-### Búsqueda segura en Auctionator (`MainPanel:SearchItem`)
-
-Llamar directamente a `Atr_SearchAH` crashea si la pestaña Buy de Auctionator no está activa (bug conocido: `Atr_FindTabIndex` devuelve 0). El addon hace la búsqueda en cuatro pasos, todos envueltos en `pcall` por si Auctionator cambia su API interna:
-
-1. Localiza la pestaña con `auctionatorTab == 1` (Buy) iterando `AuctionFrameTab4..20`.
-2. La activa con `:Click()` para garantizar el contexto correcto.
-3. Crea/reutiliza una shopping list temporal `"AuctionTrader_Pick"` vía `Atr_SList.create` y le añade el item entrecomillado.
-4. Llama a `Atr_SetSearchText("{ AuctionTrader_Pick }")` y dispara `Atr_Search_Onclick()`.
-
-Si no encuentra la pestaña Buy de Auctionator, hace fallback a la búsqueda nativa de Blizzard (`BrowseName:SetText` + `AuctionFrameBrowse_Search`).
+The default sound is `Sound\Doodad\BellTollHorde.wav`. To change it, edit `AuctionTraderDB.notify.soundFile` manually (no UI for it yet).
 
 ---
 
-## Categorías y items rastreados
+## How it works under the hood
 
-Definidos en [`Categories.lua`](AuctionTrader/Categories.lua). Si un item no aparece en ninguna categoría activa, AuctionTrader lo ignora (no calcula su mediana ni emite oportunidades para él).
+### Hooking into Auctionator
 
-| Categoría | Ejemplos |
+On `PLAYER_LOGIN`, the addon calls `Atr_RegisterFor_DBupdated`. Auctionator invokes this callback every time a scan finishes, passing `(num, kind, binfo)` where `kind` is `partialscan`, `fullscan`, `dbinited` or similar.
+
+If `Atr_RegisterFor_DBupdated` does not exist, the addon prints the red warning and does nothing else — Auctionator is not loaded or its version is incompatible.
+
+### Computing the "normal" price (rolling median)
+
+Auctionator stores, per realm/faction/item and for each day since 2010-11-15, two data points:
+
+- `L<day>`: the day's low price
+- `H<day>`: the day's high price
+
+`OpportunityEngine:ComputeRollingMarket(itemName)` does the following:
+
+1. Computes the current Auctionator "day" (`floor((time() - epoch) / 86400)`).
+2. Iterates from `today - windowDays` to `today`, taking `L<d>` (preferred) or `H<d>` as fallback.
+3. If there are at least `minHistorySamples` points, it returns the **median** (not the mean). The median is robust against outliers — a day with an inflated listing destroys the arithmetic mean but barely moves the median.
+
+This means the reference price AuctionTrader uses is the price **people actually buy at**, not the price some sellers wish they could charge.
+
+### Opportunity detection
+
+Two paths depending on the scan type (`OpportunityEngine:OnAuctionatorScan`):
+
+**Path 1 — `gAllScans` (individual scans / shopping list)**
+- Auctionator leaves in `gAllScans` the detailed listings (`sortedData`) with `stackSize`, `itemPrice`, `buyoutPrice`.
+- For each tracked item: compute the median, and for each listing check whether `ppu ≤ median × (1 - thresholdPct)`. If the total savings `(median - ppu) × stack` exceed `minAbsoluteSavingCu`, emit an opportunity with `source = "scan"`.
+
+**Path 2 — fullscan/dbinited (no `sortedData`)**
+- During a Scan All, `gAllScans` is empty. The addon iterates the realm's Auctionator DB directly.
+- For each item: only `mr` (current lowest price) is available, no stack info.
+- The same percentage threshold applies and, since the stack is unknown, a **conservative 5-unit multiplier** is used to decide if the savings are worth alerting on. `source = "db"`, `stackSize = 0` (shown as `?` in the panel; click Search to look it up in Auctionator and see the real stack).
+
+Results are sorted by `discountPct` descending and sent to the panel + `Notifications:Emit`.
+
+### Notification anti-spam (`Notifications.lua`)
+
+Each opportunity has a `hash`:
+- Scan mode: `itemID:stack:buyout` (a specific listing, identified by its total price).
+- DB mode: `itemID:db:mr` (item's current lowest price).
+
+`AuctionTraderDB.seenOpportunities[hash] = timestamp`. If it is still within the 1h TTL, it does not sound/print again. After an hour it is forgotten. `/at rescan` clears this table manually to force them to sound again.
+
+### Safe search inside Auctionator (`MainPanel:SearchItem`)
+
+Calling `Atr_SearchAH` directly crashes if Auctionator's Buy tab is not active (known bug: `Atr_FindTabIndex` returns 0). The addon performs the search in four steps, all wrapped in `pcall` in case Auctionator changes its internal API:
+
+1. Find the tab with `auctionatorTab == 1` (Buy) by iterating `AuctionFrameTab4..20`.
+2. Activate it with `:Click()` to guarantee the correct context.
+3. Create/reuse a temporary shopping list `"AuctionTrader_Pick"` via `Atr_SList.create` and add the quoted item to it.
+4. Call `Atr_SetSearchText("{ AuctionTrader_Pick }")` and trigger `Atr_Search_Onclick()`.
+
+If the Auctionator Buy tab cannot be found, it falls back to Blizzard's native search (`BrowseName:SetText` + `AuctionFrameBrowse_Search`).
+
+---
+
+## Tracked categories and items
+
+Defined in [`Categories.lua`](AuctionTrader/Categories.lua). If an item does not appear in any active category, AuctionTrader ignores it (no median computed, no opportunities emitted).
+
+| Category | Examples |
 |---|---|
-| `mining` | Cobalt/Saronite/Titanium Ore + bars, materiales TBC (Fel Iron, Adamantite, Khorium, Eternium), Thorium, Truesilver, Mithril |
-| `herbalism` | Goldclover, Adder's Tongue, Tiger Lily, Lichbloom, Icethorn, Talandra's Rose, Frost Lotus, Deadnettle, hierbas TBC (Felweed, Mana Thistle…) y vanilla (Dreamfoil, Icecap, Arthas' Tears…) |
+| `mining` | Cobalt/Saronite/Titanium Ore + bars, TBC materials (Fel Iron, Adamantite, Khorium, Eternium), Thorium, Truesilver, Mithril |
+| `herbalism` | Goldclover, Adder's Tongue, Tiger Lily, Lichbloom, Icethorn, Talandra's Rose, Frost Lotus, Deadnettle, TBC herbs (Felweed, Mana Thistle…) and vanilla ones (Dreamfoil, Icecap, Arthas' Tears…) |
 | `cloth` | Frostweave + Bolt, Netherweave, Runecloth, Mageweave, Silk, Wool, Linen |
 | `leather` | Borean + Heavy Borean, Arctic Fur, Knothide, Rugged, Thick, Heavy |
 | `enchanting` | WotLK: Infinite Dust, Cosmic Essences, Dream Shards, Abyss Crystal. TBC: Arcane Dust, Planar Essences, Prismatic Shards, Void Crystal. Vanilla: Illusion Dust, Eternal Essences, Brilliant Shards, Nexus Crystal |
-| `cooking` | Pescados de Northrend (Sculpin, Cuttlefish, Borean Man O' War, Glacial Salmon, Nettlefish, Imperial Manta Ray…), Northern Spices, carnes (Worg Haunch, Rhino Meat, Mammoth, Shoveltusk, Chilled Meat) |
+| `cooking` | Northrend fish (Sculpin, Cuttlefish, Borean Man O' War, Glacial Salmon, Nettlefish, Imperial Manta Ray…), Northern Spices, meats (Worg Haunch, Rhino Meat, Mammoth, Shoveltusk, Chilled Meat) |
 | `gems` | Epic raw WotLK (Cardinal Ruby, Majestic Zircon, Eye of Zul, King's Amber, Dreadstone, Ametrine), rare raw (Bloodstone, Sun Crystal, Huge Citrine, Chalcedony, Shadow Crystal), Eternals (Air/Earth/Shadow/Life/Fire/Water) |
 
-Para añadir un item: edita `Categories.lua`, añade el `itemID` a la categoría que prefieras y recarga (`/console reloadui`).
+To add an item: edit `Categories.lua`, add the `itemID` to your preferred category, and reload (`/console reloadui`).
 
 ---
 
-## Lectura del panel y el tooltip
+## Reading the panel and the tooltip
 
-Una fila del panel se ve así:
+A row in the panel looks like this:
 
 ```
 [Frostweave Cloth] × 20   3g50s   -38%   28g
 ```
 
-- **Item × stack** (link clickable cuando el escaneo es detallado; `?` como stack si viene de fullscan).
-- **Precio por unidad** del listing.
-- **-%** descuento respecto a la mediana.
-- **Ahorro total** del listing (o ahorro/unidad en modo DB).
+- **Item × stack** (clickable link when the scan is detailed; `?` as stack when coming from fullscan).
+- **Price per unit** of the listing.
+- **-%** discount versus the median.
+- **Total savings** of the listing (or savings/unit in DB mode).
 
-Al pasar el ratón por encima, el tooltip muestra:
+Hovering over the row shows a tooltip with:
 
-- **Mercado (mediana de N días):** precio de referencia y cuántos días de datos hay.
-- **Confianza:**
-  - 🟢 **alta** — ≥7 días de datos en la ventana
-  - 🟡 **media** — 4–6 días
-  - 🔴 **BAJA — verifica manualmente** — <4 días: la mediana es poco fiable, trátala como sugerencia, no como verdad
-- **Listing:** `precio/u × stack = total`
-- **Descuento y ahorro**
+- **Market (median over N days):** the reference price and how many days of data exist.
+- **Confidence:**
+  - 🟢 **high** — ≥7 days of data in the window
+  - 🟡 **medium** — 4–6 days
+  - 🔴 **LOW — verify manually** — <4 days: median is unreliable, treat as a hint, not gospel
+- **Listing:** `price/u × stack = total`
+- **Discount and savings**
 
-El botón **Buscar** a la derecha cambia a la pestaña Buy de Auctionator y busca el ítem.
+The **Search** button on the right switches to the Auctionator Buy tab and looks up the item.
 
 ---
 
-## Estructura del proyecto
+## Project structure
 
 ```
 AuctionTrader/
-├── AuctionTrader.toc            # Metadatos del addon, orden de carga, SavedVars
-├── AuctionTrader.lua            # Entry point: defaults, eventos, slash commands, hook Auctionator
-├── Localization.lua             # Stub i18n (passthrough actualmente)
-├── Categories.lua               # Item IDs agrupados + AT:IsItemTracked
-├── OpportunityEngine.lua        # Cálculo de mediana y detección de oportunidades
-├── Notifications.lua            # Anti-spam, sonido, mensaje de chat
+├── AuctionTrader.toc            # Addon metadata, load order, SavedVars
+├── AuctionTrader.lua            # Entry point: defaults, events, slash commands, Auctionator hook
+├── Localization.lua             # i18n stub (currently passthrough)
+├── Categories.lua               # Item IDs grouped + AT:IsItemTracked
+├── OpportunityEngine.lua        # Median computation and opportunity detection
+├── Notifications.lua            # Anti-spam, sound, chat message
 └── UI/
-    ├── MainPanel.lua            # Panel anclado a la AH con lista + tooltip + Buscar
-    └── Settings.lua             # Panel de configuración (/at)
+    ├── MainPanel.lua            # Panel anchored to the AH with list + tooltip + Search
+    └── Settings.lua             # Configuration panel (/at)
 ```
 
-Orden de carga (importante por dependencias entre archivos): el `.toc` carga `Localization → Categories → OpportunityEngine → Notifications → UI/MainPanel → UI/Settings → AuctionTrader` para que cuando el entry point registre eventos, todos los namespaces existan.
+Load order (important due to cross-file dependencies): the `.toc` loads `Localization → Categories → OpportunityEngine → Notifications → UI/MainPanel → UI/Settings → AuctionTrader` so that by the time the entry point registers events, all namespaces exist.
 
-Todos los archivos exponen su API bajo la tabla global `AuctionTrader`:
-- `AuctionTrader.OpportunityEngine` — motor de detección
-- `AuctionTrader.MainPanel` — panel principal
-- `AuctionTrader.Settings` — UI de configuración
-- `AuctionTrader.Notifications` — emisor de notificaciones
+Every file exposes its API under the global `AuctionTrader` table:
+- `AuctionTrader.OpportunityEngine` — detection engine
+- `AuctionTrader.MainPanel` — main panel
+- `AuctionTrader.Settings` — configuration UI
+- `AuctionTrader.Notifications` — notification emitter
 - `AuctionTrader.Categories` / `AuctionTrader.ItemToCategory` / `AuctionTrader:IsItemTracked(id)`
-- `AuctionTrader.db` — alias a `AuctionTraderDB` (SavedVariables)
-- `AuctionTrader.MoneyText(c)` — helper de formato `Xg Ys Zc`
+- `AuctionTrader.db` — alias for `AuctionTraderDB` (SavedVariables)
+- `AuctionTrader.MoneyText(c)` — `Xg Ys Zc` formatting helper
 
 ---
 
-## Resolución de problemas
+## Troubleshooting
 
-### "Auctionator no detectado"
-El mensaje rojo en login indica que `Atr_RegisterFor_DBupdated` no existe. Causas habituales:
-- Auctionator no instalado o no activado para el personaje actual.
-- Versión de Auctionator demasiado antigua/nueva que cambió el nombre del callback.
-- Carpeta de Auctionator mal nombrada en `AddOns\` (debe ser `Auctionator`).
+### "Auctionator not detected"
+The red login message means `Atr_RegisterFor_DBupdated` does not exist. Usual causes:
+- Auctionator not installed or not enabled for the current character.
+- A too old/too new Auctionator version that renamed the callback.
+- Auctionator's folder is misnamed inside `AddOns\` (must be `Auctionator`).
 
-### "No me salen oportunidades nunca"
-Ejecuta `/at debug`:
-- Si `BD total = 0` o `tracked = 0`: Auctionator todavía no ha escaneado nada de tu realm, o tus categorías están desactivadas.
-- Si `tracked > 0` pero `withMarket = 0`: histórico fino. Baja `minHistorySamples` (p.ej. a 3) o sube `historyWindowDays`.
-- Si `withMarket > 0` pero `candidates = 0`: nadie está vendiendo por debajo del umbral. Baja `thresholdPct` (p.ej. de 25 a 15) y vuelve a probar con `/at rescan`.
+### "I never get any opportunities"
+Run `/at debug`:
+- If `BD total = 0` or `tracked = 0`: Auctionator hasn't scanned anything on your realm yet, or your categories are disabled.
+- If `tracked > 0` but `withMarket = 0`: thin history. Lower `minHistorySamples` (e.g. to 3) or raise `historyWindowDays`.
+- If `withMarket > 0` but `candidates = 0`: nothing is being sold below the threshold. Lower `thresholdPct` (e.g. from 25 to 15) and try again with `/at rescan`.
 
-### "Suena el aviso pero el panel está vacío"
-El panel sólo se hace visible cuando la AH está abierta (`AUCTION_HOUSE_SHOW`). Si fue un escaneo en segundo plano con la AH cerrada, las oportunidades se procesan pero el panel queda oculto. Abre la AH y se mostrarán.
+### "The alert plays but the panel is empty"
+The panel is only made visible when the AH is open (`AUCTION_HOUSE_SHOW`). If the scan ran in the background with the AH closed, opportunities are processed but the panel stays hidden. Open the AH and they will show.
 
-### "El botón Buscar no hace nada / la pestaña no cambia"
-Probablemente Auctionator cambió su API interna. Mira el comportamiento del fallback nativo: si tampoco busca, abre un issue indicando tu versión de Auctionator.
+### "The Search button does nothing / the tab doesn't change"
+Auctionator probably changed its internal API. Watch the native fallback's behaviour: if that also fails, open an issue mentioning your Auctionator version.
 
-### "Aparecen muchas oportunidades fantasma de items que ya no están"
-Modo DB (fullscan) trabaja sobre `mr` (precio mínimo histórico actual del DB), que Auctionator puede no actualizar instantáneamente. Pulsa **Buscar** para validar el precio real antes de comprar.
+### "Lots of phantom opportunities for items that aren't there anymore"
+DB mode (fullscan) works against `mr` (the DB's current lowest historical price), which Auctionator may not refresh instantly. Click **Search** to validate the real price before buying.
 
 ---
 
-## Limitaciones conocidas
+## Known limitations
 
-- **No detecta dispersión de precios**: si la mediana es 1g y hay un listing a 0.5g, alerta — aunque el segundo listing más barato esté a 5g (lo que indicaría que el primero podría ser un error real o un bot). Aún así, la confianza en el tooltip da una pista (poca muestra = poca confianza).
-- **Modo DB no conoce stacks**. Es por seguridad — usa un multiplicador conservador para decidir el ahorro, pero podría alertar por un listing de 1 unidad. Siempre verifica con **Buscar**.
-- **Solo items pre-cargados**. Items fuera de las 7 categorías de `Categories.lua` no se rastrean. Es deliberado: filtrar solo lo que tú quieras tradear evita ruido.
-- **No tiene en cuenta el deposit fee** ni los precios de venta a vendor — el "ahorro" es ahorro respecto al precio de mercado, no profit garantizado si tu plan es revender.
-- **No es backwards-compatible más allá de 3.3.5a** (Interface 30300). Para retail / TBC Classic el código podría necesitar pequeñas adaptaciones a la API de Auctionator de esa versión.
+- **Does not detect price dispersion**: if the median is 1g and there is a listing at 0.5g, it alerts — even if the second-cheapest listing is at 5g (which would hint the first one might be a real mistake or a bot). Still, the confidence shown in the tooltip is a hint (few samples = low confidence).
+- **DB mode doesn't know stacks**. By design — it uses a conservative multiplier to decide on savings, but it might alert on a single-unit listing. Always verify with **Search**.
+- **Only preloaded items**. Items outside the 7 categories in `Categories.lua` are not tracked. This is deliberate: filtering down to what you actually intend to trade avoids noise.
+- **Doesn't account for deposit fees** or vendor sell prices — "savings" is savings against market price, not guaranteed profit if your plan is to resell.
+- **Not backwards-compatible beyond 3.3.5a** (Interface 30300). For retail / TBC Classic the code may need small adaptations to that version's Auctionator API.
 
 ---
 
 ## Roadmap
 
-Ideas para versiones futuras (no comprometidas):
+Ideas for future versions (not committed to):
 
-- Whitelist/blacklist manual de items específicos sin necesidad de editar `Categories.lua`.
-- Histograma de precios en el tooltip (mostrar dispersión, no solo mediana).
-- Cálculo de ROI estimado para items con disenchant / milling / prospecting predecible.
-- Configurable: sonido personalizado vía dropdown, no editando SavedVars a mano.
-- i18n real (Localization.lua hoy es un passthrough).
-- Logs persistentes de oportunidades para análisis posterior.
+- Manual whitelist/blacklist of specific items without editing `Categories.lua`.
+- Price histogram in the tooltip (show dispersion, not just median).
+- Estimated ROI for items with predictable disenchant / milling / prospecting.
+- Configurable sound via dropdown, no SavedVars editing.
+- Real i18n (Localization.lua is a passthrough today).
+- Persistent opportunity logs for later analysis.
 
 ---
 
-## Licencia
+## License
 
-Sin licencia explícita declarada. Si lo redistribuyes, mantén la atribución (`## Author: Ch` en el TOC).
+No explicit license declared. If you redistribute, keep attribution (`## Author: Ch` in the TOC).
