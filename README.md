@@ -4,6 +4,12 @@
   <img src="Media/logo.png" alt="AuctionTrader logo" width="420">
 </p>
 
+<p align="center">
+  <img src="Media/mascot.png" alt="AuctionTrader mascot" width="320">
+  <br>
+  <em>El trader oficial de AuctionTrader.</em>
+</p>
+
 Detector de **oportunidades de arbitraje** en la Casa de Subastas (Auction House) de World of Warcraft 3.3.5a (WotLK). Es una extensión sobre [Auctionator](https://www.curseforge.com/wow/addons/auctionator-classic-wrath): reutiliza su base de datos histórica de precios y, cada vez que Auctionator termina un escaneo, AuctionTrader compara los listings actuales contra la **mediana histórica** del mismo ítem y te avisa de los listings que están claramente por debajo del precio normal del mercado.
 
 > **Versión:** 0.1.0 · **Interface:** 30300 (WotLK 3.3.5a) · **Dependencia obligatoria:** Auctionator
