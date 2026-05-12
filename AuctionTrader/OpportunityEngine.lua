@@ -1,0 +1,248 @@
+AuctionTrader = AuctionTrader or {}
+local AT = AuctionTrader
+AT.OpportunityEngine = {}
+local OE = AT.OpportunityEngine
+
+local SCAN_HIST_DAY_ZERO = time({ year = 2010, month = 11, day = 15, hour = 0 })
+
+local function CurrentScanDay()
+    return math.floor((time() - SCAN_HIST_DAY_ZERO) / 86400)
+end
+
+local function GetRealmFactionKey()
+    local realm = GetRealmName() or ""
+    local faction = UnitFactionGroup("player") or ""
+    return realm .. "_" .. faction
+end
+
+local function ToItemID(s)
+    if type(s) == "number" then return s end
+    if type(s) ~= "string" then return nil end
+    local id = s:match("^(%d+)")
+    return id and tonumber(id) or nil
+end
+
+local function MoneyText(c)
+    c = math.floor(c or 0)
+    local g = math.floor(c / 10000)
+    local s = math.floor((c % 10000) / 100)
+    local cc = c % 100
+    if g > 0 then return string.format("%dg %ds %dc", g, s, cc) end
+    if s > 0 then return string.format("%ds %dc", s, cc) end
+    return string.format("%dc", cc)
+end
+AT.MoneyText = MoneyText
+
+function OE:ComputeRollingMarket(itemName)
+    if not itemName or not AUCTIONATOR_PRICE_DATABASE then return nil end
+    local realmDb = AUCTIONATOR_PRICE_DATABASE[GetRealmFactionKey()]
+    if not realmDb then return nil end
+    local entry = realmDb[itemName]
+    if not entry then return nil end
+
+    local windowDays = (AuctionTraderDB and AuctionTraderDB.historyWindowDays) or 14
+    local minSamples = (AuctionTraderDB and AuctionTraderDB.minHistorySamples) or 5
+    local today = CurrentScanDay()
+
+    -- Recolectamos un punto por día. Preferimos el "low" (precio al que de verdad
+    -- compra la gente) y solo caemos al "high" si no hay low. Esto evita que un
+    -- día con un listing inflado destroce la media.
+    local prices = {}
+    for d = today - windowDays, today do
+        local l = entry["L" .. d]
+        local h = entry["H" .. d]
+        local p = l or h
+        if p and p > 0 then
+            table.insert(prices, p)
+        end
+    end
+
+    if #prices < minSamples then return nil, #prices end
+
+    -- Mediana en vez de media aritmética: robusta a outliers (un día con
+    -- precios locos no mueve la mediana, sí la media).
+    table.sort(prices)
+    local n = #prices
+    local median
+    if n % 2 == 1 then
+        median = prices[(n + 1) / 2]
+    else
+        median = (prices[n / 2] + prices[n / 2 + 1]) / 2
+    end
+    return median, n
+end
+
+local function emitFromSortedData(scan, itemID, market, samples, thresholdMul, minSavingCu, opportunities)
+    for _, listing in ipairs(scan.sortedData) do
+        local ppu = listing.itemPrice
+        local stack = listing.stackSize or 1
+        local buyout = listing.buyoutPrice or (ppu and ppu * stack)
+        if ppu and ppu > 0 and buyout and buyout > 0
+            and ppu <= market * thresholdMul then
+            local saving = (market - ppu) * stack
+            if saving >= minSavingCu then
+                table.insert(opportunities, {
+                    itemID       = itemID,
+                    itemName     = scan.itemName,
+                    itemLink     = scan.itemLink,
+                    stackSize    = stack,
+                    pricePerUnit = ppu,
+                    buyout       = buyout,
+                    market       = market,
+                    samples      = samples,
+                    discountPct  = (1 - ppu / market) * 100,
+                    saving       = saving,
+                    hash         = itemID .. ":" .. stack .. ":" .. buyout,
+                    source       = "scan",
+                })
+            end
+        end
+    end
+end
+
+local function emitFromDbEntry(itemName, entry, itemID, market, samples, thresholdMul, minSavingCu, opportunities)
+    local mr = entry.mr
+    if not mr or mr <= 0 then return end
+    if mr > market * thresholdMul then return end
+    -- En modo fullscan no conocemos el stack. Usamos saving por unidad y un
+    -- multiplicador conservador (asume al menos 5 unidades disponibles) para
+    -- decidir si la oportunidad merece alertar.
+    local savingPerUnit = market - mr
+    local conservativeSaving = savingPerUnit * 5
+    if conservativeSaving < minSavingCu then return end
+    table.insert(opportunities, {
+        itemID       = itemID,
+        itemName     = itemName,
+        itemLink     = nil,
+        stackSize    = 0, -- desconocido (lo verás al pulsar Buscar)
+        pricePerUnit = mr,
+        buyout       = mr,
+        market       = market,
+        samples      = samples,
+        discountPct  = (1 - mr / market) * 100,
+        saving       = savingPerUnit,
+        hash         = itemID .. ":db:" .. mr,
+        source       = "db",
+    })
+end
+
+function OE:OnAuctionatorScan(num, kind, binfo)
+    if not AuctionTraderDB then return end
+
+    local thresholdMul = 1 - ((AuctionTraderDB.thresholdPct or 25) / 100)
+    local minSavingCu = AuctionTraderDB.minAbsoluteSavingCu or 2500
+    local realmDb = AUCTIONATOR_PRICE_DATABASE and AUCTIONATOR_PRICE_DATABASE[GetRealmFactionKey()]
+    local opportunities = {}
+
+    -- Vía 1: para escaneos individuales o "shopping list", iteramos gAllScans
+    -- (tiene sortedData con todos los listings — info detallada por stack).
+    if type(gAllScans) == "table" then
+        local relevantNames
+        if kind == "partialscan" and type(binfo) == "table" then
+            relevantNames = {}
+            for _, info in ipairs(binfo) do
+                local itemID = ToItemID(info.i)
+                if itemID then
+                    local name = GetItemInfo(itemID)
+                    if name then relevantNames[name] = itemID end
+                end
+            end
+        end
+
+        for _, scan in pairs(gAllScans) do
+            if type(scan) == "table" and scan.itemName and type(scan.sortedData) == "table" then
+                local itemID
+                if relevantNames then
+                    itemID = relevantNames[scan.itemName]
+                elseif realmDb then
+                    local e = realmDb[scan.itemName]
+                    if e and e.id then itemID = ToItemID(e.id) end
+                end
+                if itemID and AT:IsItemTracked(itemID) then
+                    local market, samples = OE:ComputeRollingMarket(scan.itemName)
+                    if market and market > 0 then
+                        emitFromSortedData(scan, itemID, market, samples, thresholdMul, minSavingCu, opportunities)
+                    end
+                end
+            end
+        end
+    end
+
+    -- Vía 2: para fullscan / dbinited, gAllScans está vacío. Iteramos el DB
+    -- directamente; obtenemos solo el "current lowest price" (mr) por item,
+    -- sin info de stack — pero suficiente para alertar.
+    if (kind == "fullscan" or kind == "dbinited") and realmDb then
+        for itemName, entry in pairs(realmDb) do
+            if type(entry) == "table" then
+                local itemID = entry.id and ToItemID(entry.id)
+                if itemID and AT:IsItemTracked(itemID) then
+                    local market, samples = OE:ComputeRollingMarket(itemName)
+                    if market and market > 0 then
+                        emitFromDbEntry(itemName, entry, itemID, market, samples, thresholdMul, minSavingCu, opportunities)
+                    end
+                end
+            end
+        end
+    end
+
+    table.sort(opportunities, function(a, b) return a.discountPct > b.discountPct end)
+
+    if AT.MainPanel and AT.MainPanel.Refresh then
+        AT.MainPanel:Refresh(opportunities)
+    end
+    if AT.Notifications and AT.Notifications.Emit then
+        AT.Notifications:Emit(opportunities)
+    end
+
+    return #opportunities
+end
+
+-- Diagnóstico: imprime estado interno para depurar por qué no salen oportunidades.
+function OE:Debug()
+    local out = function(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff88aaff[AT debug]|r " .. msg) end
+    out("realm/faction key: " .. GetRealmFactionKey())
+    out("today (Auctionator day): " .. CurrentScanDay())
+
+    if not AUCTIONATOR_PRICE_DATABASE then
+        out("AUCTIONATOR_PRICE_DATABASE = nil — Auctionator no ha guardado nada todavía.")
+        return
+    end
+    local realmDb = AUCTIONATOR_PRICE_DATABASE[GetRealmFactionKey()]
+    if not realmDb then
+        out("Sin entrada de realm en la BD. Claves disponibles:")
+        for k in pairs(AUCTIONATOR_PRICE_DATABASE) do out("  - " .. tostring(k)) end
+        return
+    end
+
+    local total, tracked, withMarket, candidates = 0, 0, 0, 0
+    local samples = {}
+    local thresholdMul = 1 - ((AuctionTraderDB.thresholdPct or 25) / 100)
+    for itemName, entry in pairs(realmDb) do
+        if type(entry) == "table" then
+            total = total + 1
+            local itemID = entry.id and ToItemID(entry.id)
+            if itemID and AT:IsItemTracked(itemID) then
+                tracked = tracked + 1
+                local market, smp = OE:ComputeRollingMarket(itemName)
+                if market then
+                    withMarket = withMarket + 1
+                    if entry.mr and entry.mr > 0 and entry.mr <= market * thresholdMul then
+                        candidates = candidates + 1
+                    end
+                    if #samples < 5 then
+                        table.insert(samples, string.format("%s · mr=%s · market=%s · samples=%s",
+                            itemName, MoneyText(entry.mr or 0), MoneyText(market), tostring(smp)))
+                    end
+                elseif #samples < 5 and itemID then
+                    table.insert(samples, string.format("%s · mr=%s · MARKET=nil (samples=%s, mín=%d)",
+                        itemName, MoneyText(entry.mr or 0), tostring(smp or 0),
+                        AuctionTraderDB.minHistorySamples or 5))
+                end
+            end
+        end
+    end
+    out(string.format("BD total: %d items · tracked: %d · con market válido: %d · candidatos: %d",
+        total, tracked, withMarket, candidates))
+    out("Muestras de items tracked:")
+    for _, s in ipairs(samples) do out("  " .. s) end
+end

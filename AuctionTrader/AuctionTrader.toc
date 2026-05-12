@@ -1,0 +1,15 @@
+## Interface: 30300
+## Title: AuctionTrader
+## Notes: Detector de oportunidades de arbitraje en la AH (extiende Auctionator)
+## Author: Ch
+## Version: 0.1.0
+## Dependencies: Auctionator
+## SavedVariables: AuctionTraderDB
+
+Localization.lua
+Categories.lua
+OpportunityEngine.lua
+Notifications.lua
+UI\MainPanel.lua
+UI\Settings.lua
+AuctionTrader.lua

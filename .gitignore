@@ -1,0 +1,17 @@
+# WoW SavedVariables y caches (no deben ir al repo)
+*.bak
+*.lua.bak
+*-cache.txt
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+*.code-workspace
+
+# Logs
+*.log
