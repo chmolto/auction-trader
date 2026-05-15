@@ -11,5 +11,6 @@ Categories.lua
 OpportunityEngine.lua
 Notifications.lua
 UI\MainPanel.lua
+UI\PriceChart.lua
 UI\Settings.lua
 AuctionTrader.lua
