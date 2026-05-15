@@ -33,6 +33,17 @@ local function MoneyText(c)
 end
 AT.MoneyText = MoneyText
 
+-- Median of a numeric list. Mutates the list (sorts in place). Returns nil on empty.
+local function median(values)
+    local n = #values
+    if n == 0 then return nil end
+    table.sort(values)
+    if n % 2 == 1 then
+        return values[(n + 1) / 2]
+    end
+    return (values[n / 2] + values[n / 2 + 1]) / 2
+end
+
 function OE:ComputeRollingMarket(itemName)
     if not itemName or not AUCTIONATOR_PRICE_DATABASE then return nil end
     local realmDb = AUCTIONATOR_PRICE_DATABASE[GetRealmFactionKey()]
@@ -61,15 +72,7 @@ function OE:ComputeRollingMarket(itemName)
 
     -- Mediana en vez de media aritmética: robusta a outliers (un día con
     -- precios locos no mueve la mediana, sí la media).
-    table.sort(prices)
-    local n = #prices
-    local median
-    if n % 2 == 1 then
-        median = prices[(n + 1) / 2]
-    else
-        median = (prices[n / 2] + prices[n / 2 + 1]) / 2
-    end
-    return median, n
+    return median(prices), #prices
 end
 
 local function emitFromSortedData(scan, itemID, market, samples, thresholdMul, minSavingCu, opportunities)
