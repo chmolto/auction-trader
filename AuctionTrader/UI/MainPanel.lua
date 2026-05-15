@@ -78,7 +78,7 @@ local function CreatePanel()
         row.searchBtn:SetText("Buscar")
         row.searchBtn:SetScript("OnClick", function()
             if row.opportunity then
-                MP:SearchItem(row.opportunity.itemName)
+                MP:SearchItem(row.opportunity.itemName, row.opportunity)
             end
         end)
 
@@ -174,8 +174,14 @@ end
 --   2. Crear/poblar la shopping list temporal manualmente.
 --   3. Set search text y disparar Atr_Search_Onclick.
 --   4. Si Auctionator no está disponible, fallback a búsqueda nativa.
-function MP:SearchItem(itemName)
+function MP:SearchItem(itemName, opportunity)
     if not itemName then return end
+
+    -- Opens (or re-renders) the price-history chart. Before the Auctionator
+    -- dispatch so the chart appears even if the AH-search path errors.
+    if AT.PriceChart and AT.PriceChart.Show then
+        AT.PriceChart:Show(itemName, opportunity)
+    end
 
     -- Buscar la pestaña Buy de Auctionator
     local AT_SELL_TAB = 1 -- constante interna de Auctionator (== "Buy" pane)

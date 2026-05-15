@@ -69,7 +69,8 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         if AT.MainPanel and AT.MainPanel.Show then AT.MainPanel:Show() end
 
     elseif event == "AUCTION_HOUSE_CLOSED" then
-        if AT.MainPanel and AT.MainPanel.Hide then AT.MainPanel:Hide() end
+        if AT.MainPanel  and AT.MainPanel.Hide  then AT.MainPanel:Hide()  end
+        if AT.PriceChart and AT.PriceChart.Hide then AT.PriceChart:Hide() end
     end
 end)
 
