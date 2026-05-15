@@ -75,6 +75,58 @@ function OE:ComputeRollingMarket(itemName)
     return median(prices), #prices
 end
 
+-- Returns a daily price series for `itemName` over `windowDays` (defaults to
+-- AuctionTraderDB.historyWindowDays). Returns nil if the item has no entry in
+-- the realm DB at all. If the entry exists but has no L/H samples in window,
+-- returns a table with `days = {}` so the UI can show "Sin histórico en la ventana".
+function OE:GetDailySeries(itemName, windowDays)
+    if not itemName or not AUCTIONATOR_PRICE_DATABASE then return nil end
+    local realmDb = AUCTIONATOR_PRICE_DATABASE[GetRealmFactionKey()]
+    if not realmDb then return nil end
+    local entry = realmDb[itemName]
+    if not entry then return nil end
+
+    windowDays = windowDays or (AuctionTraderDB and AuctionTraderDB.historyWindowDays) or 14
+    local minSamples = (AuctionTraderDB and AuctionTraderDB.minHistorySamples) or 5
+    local today = CurrentScanDay()
+
+    local days = {}
+    local allPrices = {}    -- for rolling median (matches ComputeRollingMarket)
+    local minVal, maxVal
+
+    for d = today - windowDays, today do
+        local l = entry["L" .. d]
+        local h = entry["H" .. d]
+        if (l and l > 0) or (h and h > 0) then
+            -- Mirror ComputeRollingMarket: prefer low, fall back to high.
+            -- For the band we need both; if one is missing, use the other for both.
+            local low  = (l and l > 0) and l or h
+            local high = (h and h > 0) and h or l
+            if low > high then low, high = high, low end
+            table.insert(days, { day = d, low = low, high = high })
+            table.insert(allPrices, low)        -- same input as ComputeRollingMarket
+            if not minVal or low  < minVal then minVal = low  end
+            if not maxVal or high > maxVal then maxVal = high end
+        end
+    end
+
+    local rollingMedian = nil
+    if #allPrices >= minSamples then
+        rollingMedian = median(allPrices)
+    end
+
+    return {
+        windowDays    = windowDays,
+        today         = today,
+        days          = days,
+        rollingMedian = rollingMedian,
+        samples       = #days,
+        currentBest   = (entry.mr and entry.mr > 0) and entry.mr or nil,
+        minVal        = minVal or 0,
+        maxVal        = maxVal or 0,
+    }
+end
+
 local function emitFromSortedData(scan, itemID, market, samples, thresholdMul, minSavingCu, opportunities)
     for _, listing in ipairs(scan.sortedData) do
         local ppu = listing.itemPrice
