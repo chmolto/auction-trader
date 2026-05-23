@@ -83,7 +83,23 @@ function OE:GetDailySeries(itemName, windowDays)
     if not itemName or not AUCTIONATOR_PRICE_DATABASE then return nil end
     local realmDb = AUCTIONATOR_PRICE_DATABASE[GetRealmFactionKey()]
     if not realmDb then return nil end
+
+    -- Exact match first (fastest). Fallback: case-insensitive scan of the
+    -- realm DB keys. Auctionator indexes by canonical item name ("Saronite Bar")
+    -- but the user's search box may have lowercase ("saronite bar"). Substring
+    -- match is intentionally NOT done — that would pick wrong items for queries
+    -- like "iron" that match many. Only exact-modulo-case.
     local entry = realmDb[itemName]
+    if not entry then
+        local needle = itemName:lower()
+        for name, data in pairs(realmDb) do
+            if type(name) == "string" and name:lower() == needle then
+                entry = data
+                itemName = name    -- use canonical casing for downstream
+                break
+            end
+        end
+    end
     if not entry then return nil end
 
     windowDays = windowDays or (AuctionTraderDB and AuctionTraderDB.historyWindowDays) or 14
