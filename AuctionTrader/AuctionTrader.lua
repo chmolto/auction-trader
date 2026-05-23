@@ -77,7 +77,18 @@ end)
 SLASH_AUCTIONTRADER1 = "/at"
 SLASH_AUCTIONTRADER2 = "/auctiontrader"
 SlashCmdList["AUCTIONTRADER"] = function(msg)
-    msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local lower = msg:lower()
+    -- "/at chart <item name>" abre la gráfica de histórico para ese item.
+    -- Capitalización del item: aceptamos lo que escriba el usuario tal cual.
+    local chartArg = msg:match("^[Cc][Hh][Aa][Rr][Tt]%s+(.+)$")
+    if chartArg then
+        if AT.PriceChart and AT.PriceChart.Show then
+            AT.PriceChart:Show(chartArg, nil)
+        end
+        return
+    end
+    msg = lower
     if msg == "debug" then
         if AT.OpportunityEngine and AT.OpportunityEngine.Debug then
             AT.OpportunityEngine:Debug()

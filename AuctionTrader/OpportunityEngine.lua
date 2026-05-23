@@ -202,6 +202,20 @@ function OE:OnAuctionatorScan(num, kind, binfo)
                     if name then relevantNames[name] = itemID end
                 end
             end
+
+            -- Si el usuario buscó un solo item directamente en Auctionator
+            -- (drill-down desde la lista o búsqueda exacta), abrimos la gráfica
+            -- automáticamente. No filtramos por categoría tracked: si el usuario
+            -- explícitamente buscó este item, quiere verlo.
+            local singleName, count = nil, 0
+            for n in pairs(relevantNames) do
+                count = count + 1
+                singleName = n
+                if count > 1 then break end
+            end
+            if count == 1 and AT.PriceChart and AT.PriceChart.Show then
+                AT.PriceChart:Show(singleName, nil)
+            end
         end
 
         for _, scan in pairs(gAllScans) do
