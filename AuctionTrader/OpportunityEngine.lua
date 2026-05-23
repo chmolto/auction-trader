@@ -181,6 +181,39 @@ local function emitFromDbEntry(itemName, entry, itemID, market, samples, thresho
     })
 end
 
+-- Hook into Auctionator's Search button so the chart opens even when the user
+-- types directly into Auctionator's search box (not just via our "Buscar" row).
+-- Atr_Search_Onclick fires on every Auctionator search; we read whatever text
+-- is in the search box and pass it through. Tries multiple widget names because
+-- Auctionator versions differ on which global holds the editbox.
+local _atrSearchHooked = false
+function OE:HookAuctionatorSearch()
+    if _atrSearchHooked then return end
+    if type(Atr_Search_Onclick) ~= "function" then return end
+    hooksecurefunc("Atr_Search_Onclick", function()
+        local widget = _G["Atr_FullBuyName"]
+                    or _G["Atr_Buy_Name"]
+                    or _G["AtrSearchEntry"]
+                    or _G["Atr_Search_NameBox"]
+                    or _G["Atr_Buy_SearchBox"]
+        local text = widget and widget.GetText and widget:GetText() or nil
+        if AT.db and AT.db.debugChart then
+            DEFAULT_CHAT_FRAME:AddMessage(string.format(
+                "|cff88aaff[AT chart]|r hook fired · widget=%s · text=%q",
+                tostring(widget and widget:GetName() or "nil"),
+                tostring(text or "")))
+        end
+        if not text or text == "" then return end
+        -- Shopping-list reference "{ name }" — skip; explicit Buscar already
+        -- opened the chart for those.
+        if text:match("^%s*{") then return end
+        if AT.PriceChart and AT.PriceChart.Show then
+            AT.PriceChart:Show(text, nil)
+        end
+    end)
+    _atrSearchHooked = true
+end
+
 function OE:OnAuctionatorScan(num, kind, binfo)
     if not AuctionTraderDB then return end
 

@@ -43,6 +43,9 @@ local function RegisterAuctionatorCallback()
             AT.OpportunityEngine:OnAuctionatorScan(num, kind, binfo)
         end
     end)
+    if AT.OpportunityEngine and AT.OpportunityEngine.HookAuctionatorSearch then
+        AT.OpportunityEngine:HookAuctionatorSearch()
+    end
     return true
 end
 
@@ -89,6 +92,32 @@ SlashCmdList["AUCTIONTRADER"] = function(msg)
         return
     end
     msg = lower
+    if msg == "chartdebug" then
+        AT.db.debugChart = not AT.db.debugChart
+        DEFAULT_CHAT_FRAME:AddMessage(string.format(
+            "|cff00ff88[AuctionTrader]|r chart debug = %s",
+            tostring(AT.db.debugChart)))
+        return
+    end
+    if msg == "probe" then
+        -- Lists every global starting with "Atr_" that looks like an EditBox,
+        -- so we can find the search box widget name on whichever Auctionator
+        -- version the user has.
+        DEFAULT_CHAT_FRAME:AddMessage("|cff88aaff[AT probe]|r Buscando EditBoxes de Auctionator...")
+        local count = 0
+        for k, v in pairs(_G) do
+            if type(k) == "string" and k:find("Atr") and type(v) == "table" and v.GetObjectType then
+                local ok, t = pcall(v.GetObjectType, v)
+                if ok and t == "EditBox" then
+                    local text = (v.GetText and v:GetText()) or ""
+                    DEFAULT_CHAT_FRAME:AddMessage(string.format("  %s = %q", k, text))
+                    count = count + 1
+                end
+            end
+        end
+        DEFAULT_CHAT_FRAME:AddMessage(string.format("|cff88aaff[AT probe]|r total: %d EditBoxes", count))
+        return
+    end
     if msg == "debug" then
         if AT.OpportunityEngine and AT.OpportunityEngine.Debug then
             AT.OpportunityEngine:Debug()
