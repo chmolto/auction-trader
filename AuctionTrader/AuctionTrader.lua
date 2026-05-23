@@ -100,22 +100,39 @@ SlashCmdList["AUCTIONTRADER"] = function(msg)
         return
     end
     if msg == "probe" then
-        -- Lists every global starting with "Atr_" that looks like an EditBox,
-        -- so we can find the search box widget name on whichever Auctionator
-        -- version the user has.
-        DEFAULT_CHAT_FRAME:AddMessage("|cff88aaff[AT probe]|r Buscando EditBoxes de Auctionator...")
-        local count = 0
+        -- Lists every EditBox in _G with its name, parent, current text, and
+        -- visibility, so we can identify Auctionator's search box on whatever
+        -- version the user has. Sorted with visible+non-empty first.
+        DEFAULT_CHAT_FRAME:AddMessage("|cff88aaff[AT probe]|r Listando EditBoxes...")
+        local hits = {}
         for k, v in pairs(_G) do
-            if type(k) == "string" and k:find("Atr") and type(v) == "table" and v.GetObjectType then
+            if type(k) == "string" and type(v) == "table" and v.GetObjectType then
                 local ok, t = pcall(v.GetObjectType, v)
                 if ok and t == "EditBox" then
-                    local text = (v.GetText and v:GetText()) or ""
-                    DEFAULT_CHAT_FRAME:AddMessage(string.format("  %s = %q", k, text))
-                    count = count + 1
+                    local text    = (v.GetText and v:GetText()) or ""
+                    local visible = v.IsVisible and v:IsVisible() or false
+                    local parent  = v.GetParent and v:GetParent() or nil
+                    local pname   = (parent and parent.GetName and parent:GetName()) or "?"
+                    -- Sort key: visible+text > visible > anything
+                    local score = 0
+                    if visible then score = score + 10 end
+                    if text ~= "" then score = score + 100 end
+                    table.insert(hits, { name = k, parent = pname, text = text, vis = visible, score = score })
                 end
             end
         end
-        DEFAULT_CHAT_FRAME:AddMessage(string.format("|cff88aaff[AT probe]|r total: %d EditBoxes", count))
+        table.sort(hits, function(a, b) return a.score > b.score end)
+        local shown = 0
+        for _, h in ipairs(hits) do
+            if shown < 25 then
+                DEFAULT_CHAT_FRAME:AddMessage(string.format(
+                    "  %s [parent=%s] vis=%s text=%q",
+                    h.name, h.parent, tostring(h.vis), h.text))
+                shown = shown + 1
+            end
+        end
+        DEFAULT_CHAT_FRAME:AddMessage(string.format(
+            "|cff88aaff[AT probe]|r %d EditBoxes total (mostrados %d)", #hits, shown))
         return
     end
     if msg == "debug" then
