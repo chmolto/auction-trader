@@ -3,6 +3,8 @@ local AT = AuctionTrader
 AT.PriceChart = {}
 local PC = AT.PriceChart
 
+DEFAULT_CHAT_FRAME:AddMessage("|cff00ff88[AT]|r PriceChart.lua v3 cargado")
+
 local PANEL_WIDTH  = 420
 local PANEL_HEIGHT = 200
 
@@ -238,7 +240,6 @@ local function RenderPlot(series, opportunity)
 end
 
 local function dbg(fmt, ...)
-    if not (AT.db and AT.db.debugChart) then return end
     DEFAULT_CHAT_FRAME:AddMessage("|cffff8800[AT show]|r " .. string.format(fmt, ...))
 end
 
