@@ -191,7 +191,8 @@ function OE:HookAuctionatorSearch()
     if _atrSearchHooked then return end
     if type(Atr_Search_Onclick) ~= "function" then return end
     hooksecurefunc("Atr_Search_Onclick", function()
-        local widget = _G["Atr_FullBuyName"]
+        local widget = _G["Atr_Search_Box"]
+                    or _G["Atr_FullBuyName"]
                     or _G["Atr_Buy_Name"]
                     or _G["AtrSearchEntry"]
                     or _G["Atr_Search_NameBox"]
