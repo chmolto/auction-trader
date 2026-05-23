@@ -237,9 +237,17 @@ local function RenderPlot(series, opportunity)
     xLabel(0)
 end
 
+local function dbg(fmt, ...)
+    if not (AT.db and AT.db.debugChart) then return end
+    DEFAULT_CHAT_FRAME:AddMessage("|cffff8800[AT show]|r " .. string.format(fmt, ...))
+end
+
 function PC:Show(itemName, opportunity)
-    if not itemName then return end
-    CreatePanel()
+    dbg("entrada itemName=%q", tostring(itemName))
+    if not itemName then dbg("salida: itemName nil"); return end
+    local okCreate, errCreate = pcall(CreatePanel)
+    if not okCreate then dbg("CreatePanel ERROR: %s", tostring(errCreate)); return end
+    dbg("CreatePanel ok · frame=%s", tostring(frame and frame:GetName() or "nil"))
     currentItem = itemName
     titleFS:SetText(itemName)
     ClearPlot()
@@ -248,16 +256,20 @@ function PC:Show(itemName, opportunity)
     if AT.OpportunityEngine and AT.OpportunityEngine.GetDailySeries then
         series = AT.OpportunityEngine:GetDailySeries(itemName)
     end
+    dbg("series=%s", series and string.format("samples=%d rm=%s cb=%s",
+        series.samples, tostring(series.rollingMedian), tostring(series.currentBest)) or "nil")
 
     if not series then
         SetBanner("Sin histórico para este item.", 1.0, 0.4, 0.4)
         frame:Show()
+        dbg("frame:Show() llamado (sin serie) · IsShown=%s", tostring(frame:IsShown()))
         return
     end
 
     if series.samples == 0 then
         SetBanner("Sin histórico en la ventana.", 1.0, 0.4, 0.4)
         frame:Show()
+        dbg("frame:Show() llamado (samples=0) · IsShown=%s", tostring(frame:IsShown()))
         return
     end
 
@@ -268,9 +280,13 @@ function PC:Show(itemName, opportunity)
     end
 
     PC._lastSeries = series
-    RenderPlot(series, opportunity)
+    local okRender, errRender = pcall(RenderPlot, series, opportunity)
+    if not okRender then dbg("RenderPlot ERROR: %s", tostring(errRender)) end
 
     frame:Show()
+    dbg("frame:Show() llamado · IsShown=%s · point=%s",
+        tostring(frame:IsShown()),
+        tostring(select(2, frame:GetPoint(1)) and select(2, frame:GetPoint(1)):GetName() or "nil"))
 end
 
 function PC:Hide()
